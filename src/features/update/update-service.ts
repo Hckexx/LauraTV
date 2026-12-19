@@ -89,8 +89,10 @@ function parseReleaseRow(
       typeof row.release_notes === 'string'
         ? row.release_notes
         : null,
+    // Safety: a TV build (LauraTV-TV-*.apk) saved on the wrong platform must never be offered to phones.
     apkPath:
-      typeof row.apk_path === 'string'
+      typeof row.apk_path === 'string' &&
+      !/[-_/.]tv[-_.]/i.test(row.apk_path.split('?')[0].split('/').pop() ?? '')
         ? row.apk_path
         : null,
     publishedAt: row.published_at,
