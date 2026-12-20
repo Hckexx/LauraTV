@@ -78,7 +78,7 @@ Write-Host "JAVA_HOME: $env:JAVA_HOME"
 # builds and the second build is much faster than the first.
 Write-Host "Copying project to $Work ..."
 New-Item -ItemType Directory -Force -Path $Work | Out-Null
-robocopy $root $Work /MIR /XD node_modules android .git .expo dist-apk dist /XF *.apk *.aab /NFL /NDL /NJH /NJS /NP | Out-Null
+robocopy $root $Work /MIR /XD (Join-Path $root 'node_modules') (Join-Path $root 'android') (Join-Path $Work 'node_modules') (Join-Path $Work 'android') (Join-Path $root '.git') (Join-Path $root '.expo') (Join-Path $root 'dist-apk') (Join-Path $root 'dist') /XF *.apk *.aab /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy failed (exit code $LASTEXITCODE)" }
 $global:LASTEXITCODE = 0
 

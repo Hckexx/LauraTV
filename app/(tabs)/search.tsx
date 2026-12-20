@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../../src/components/common/Header';
@@ -41,6 +42,23 @@ import { themedStyles } from '../../src/theme/themed';
 
 type Scope = 'all' | 'movie' | 'tv' | 'anime';
 type Explore = 'trending' | 'top-rated';
+type YearBand = 'any' | '2020s' | '2010s' | 'older';
+
+const YEAR_BANDS: { id: YearBand; label: string }[] = [
+  { id: 'any', label: 'Any year' },
+  { id: '2020s', label: '2020s' },
+  { id: '2010s', label: '2010s' },
+  { id: 'older', label: 'Older' },
+];
+
+const inBand = (year: string | undefined, band: YearBand) => {
+  if (band === 'any') return true;
+  const y = Number(year);
+  if (!Number.isFinite(y) || y <= 0) return false;
+  if (band === '2020s') return y >= 2020;
+  if (band === '2010s') return y >= 2010 && y < 2020;
+  return y < 2010;
+};
 
 const SCOPES: { id: Scope; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -71,6 +89,9 @@ export default function SearchScreen() {
   const [scope, setScope] = useState<Scope>('all');
   const [exploreTab, setExploreTab] = useState<Explore>('trending');
   const [recents, setRecents] = useState<string[]>([]);
+  const [yearBand, setYearBand] = useState<YearBand>('any');
+  const [highOnly, setHighOnly] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     void getRecentSearches().then(setRecents);
@@ -138,11 +159,13 @@ export default function SearchScreen() {
     const movies = withPosters(movieResults).map((item) => toResultRow(item, 'movie'));
     const shows = withPosters(tvResults).map((item) => toResultRow(item, 'tv'));
     const anime = animeResults.filter((item) => item.posterUrl).map(toAnimeRow);
-    if (scope === 'movie') return movies;
-    if (scope === 'tv') return shows;
-    if (scope === 'anime') return anime;
-    return [...interleave(movies, shows), ...anime.slice(0, 5)];
-  }, [movieResults, tvResults, animeResults, scope]);
+    const keep = (list: ResultRowItem[]) =>
+      list.filter((row) => inBand(row.year, yearBand) && (!highOnly || (row.rating ?? 0) >= 7));
+    if (scope === 'movie') return keep(movies);
+    if (scope === 'tv') return keep(shows);
+    if (scope === 'anime') return keep(anime);
+    return keep([...interleave(movies, shows), ...anime.slice(0, 5)]);
+  }, [movieResults, tvResults, animeResults, scope, yearBand, highOnly]);
 
   const exploreRows = useMemo<ResultRowItem[]>(() => {
     const movies = exploreTab === 'trending' ? trendingMovies : topMovies;
@@ -165,9 +188,18 @@ export default function SearchScreen() {
 
   const rows = hasQuery ? searchRows : exploreRows;
 
+  const surprise = useCallback(() => {
+    const pool = exploreRows.filter((row) => (row.rating ?? 0) >= 6.5);
+    const list = pool.length ? pool : exploreRows;
+    if (!list.length) return;
+    const pick = list[Math.floor(Math.random() * list.length)];
+    router.push((pick.anime ? `/anime/${pick.id}` : `/${pick.mediaType}/${pick.id}`) as never);
+  }, [exploreRows, router]);
+
   const header = (
     <View>
       {hasQuery ? (
+        <View>
         <View style={styles.scopeRow}>
           {SCOPES.map((item) => {
             const active = scope === item.id;
@@ -184,8 +216,37 @@ export default function SearchScreen() {
             );
           })}
         </View>
+        <View style={styles.filterRow}>
+          {YEAR_BANDS.map((band) => {
+            const active = yearBand === band.id;
+            return (
+              <Pressable
+                key={band.id}
+                onPress={() => setYearBand(band.id)}
+                style={[styles.filterChip, active && styles.filterChipActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+              >
+                <Text style={[styles.filterText, active && styles.filterTextActive]}>{band.label}</Text>
+              </Pressable>
+            );
+          })}
+          <Pressable
+            onPress={() => setHighOnly((v) => !v)}
+            style={[styles.filterChip, highOnly && styles.filterChipActive]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: highOnly }}
+          >
+            <Text style={[styles.filterText, highOnly && styles.filterTextActive]}>★ 7+</Text>
+          </Pressable>
+        </View>
+        </View>
       ) : (
         <>
+          <Pressable onPress={surprise} style={styles.surprise} accessibilityRole="button" accessibilityLabel="Surprise me">
+            <Ionicons name="shuffle" size={17} color={colors.bg.base} />
+            <Text style={styles.surpriseText}>Surprise me</Text>
+          </Pressable>
           {recents.length > 0 ? (
             <View style={styles.recents}>
               <View style={styles.recentsHeader}>
@@ -349,6 +410,48 @@ const styles = themedStyles(() => StyleSheet.create({
   separator: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.border.subtle,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    paddingBottom: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border.medium,
+    backgroundColor: 'transparent',
+  },
+  filterChipActive: {
+    backgroundColor: colors.accent.muted,
+    borderColor: colors.accent.border,
+  },
+  filterText: {
+    color: colors.text.secondary,
+    fontSize: 11.5,
+    fontWeight: '600',
+  },
+  filterTextActive: {
+    color: colors.accent.primary,
+  },
+  surprise: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    marginTop: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: colors.accent.primary,
+  },
+  surpriseText: {
+    color: colors.bg.base,
+    fontSize: 13,
+    fontWeight: '800',
   },
   scopeRow: {
     flexDirection: 'row',

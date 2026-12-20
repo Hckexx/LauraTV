@@ -7,6 +7,7 @@ import { getPosterUrl } from '../../services/media-api/helpers';
 import { isInWatchlist, toggleWatchlist } from '../../services/storage/watchlist';
 import { colors } from '../../theme/colors';
 import { haptic } from '../../utils/haptics';
+import { shareTitle } from '../../utils/share';
 import { themedStyles } from '../../theme/themed';
 
 export type QuickActionItem =
@@ -71,6 +72,7 @@ export function QuickActionsProvider({ children }: { children: React.ReactNode }
       return [
         { key: 'play', label: 'Play episode 1', icon: 'play', accent: true, onPress: () => { haptic.light(); close(); router.push(`/watch/${item.malId}?type=mal&episode=1` as never); } },
         { key: 'details', label: 'Details & episodes', icon: 'info', onPress: () => { haptic.tap(); close(); router.push(`/anime/${item.malId}` as never); } },
+        { key: 'share', label: 'Share', icon: 'share', onPress: () => { haptic.tap(); close(); void shareTitle('anime', item.malId, item.title); } },
       ];
     }
     const list: Action[] = [
@@ -104,6 +106,7 @@ export function QuickActionsProvider({ children }: { children: React.ReactNode }
           router.push(`/(tabs)/cowatch?type=${item.mediaType}&id=${item.id}${extra}` as never);
         },
       },
+      { key: 'share', label: 'Share', icon: 'share', onPress: () => { haptic.tap(); close(); void shareTitle(item.mediaType, item.id, item.title); } },
     ];
     return list;
   }, [item, inList, close, router, showToast]);

@@ -13,6 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
+import { shareTitle } from '../../src/utils/share';
 import { Header } from '../../src/components/common/Header';
 import { WatchlistButton } from '../../src/components/media/WatchlistButton';
 import { WatchRow } from '../../src/features/watch/WatchRow';
@@ -203,6 +204,17 @@ export default function MovieDetailsScreen() {
                 year={movie.release_date?.slice(0, 4)}
               />
             </View>
+
+            <TouchableOpacity
+              style={styles.trailerButton}
+              onPress={() => { void shareTitle('movie', movie.id, movie.title); }}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Share"
+            >
+              <Ionicons name="share-outline" size={16} color={colors.text.primary} />
+              <Text style={styles.trailerText}>Share</Text>
+            </TouchableOpacity>
 
             {trailerKey && (
               <TouchableOpacity

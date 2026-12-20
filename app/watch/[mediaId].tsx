@@ -63,6 +63,8 @@ import { PLAYER_SECURITY_BRIDGE, shouldAllowPlayerNavigation } from '../../src/f
 import { PlayerErrorState } from '../../src/features/player/PlayerErrorState';
 import { AnimeUnavailableState } from '../../src/features/player/AnimeUnavailableState';
 import { ServerPicker } from '../../src/features/player/ServerPicker';
+import { ReportProblem } from '../../src/features/report/ReportProblem';
+import { setPipAutoEnter } from '../../src/features/player/pip';
 import { playerLog, playerLogReset, playerLogText } from '../../src/features/player/player-log';
 import { useOnline } from '../../src/features/network/connectivity';
 import { getRememberedServer, rememberServer } from '../../src/features/player/server-memory';
@@ -204,6 +206,12 @@ export default function WatchScreen() {
       ? animeMap.data.message
       : "Couldn't reach the LauraTV server. Check your connection and retry.";
   const animeRetryable = !animeMap.data || (!animeMap.data.ok && animeMap.data.retryable);
+
+  // Picture-in-picture: only while the video is fullscreen, so the floating window shows just the video.
+  useEffect(() => {
+    setPipAutoEnter(isFullscreen);
+    return () => setPipAutoEnter(false);
+  }, [isFullscreen]);
 
   const currentProvider = availableProviders.find((p) => p.id === activeProviderId) || availableProviders[0];
   // Iris and Helios take the MAL id directly, so they skip the TMDB lookup (and its cold start) entirely.
@@ -687,6 +695,16 @@ export default function WatchScreen() {
               <Ionicons name="play-skip-forward" size={20} color={colors.accent.primary} />
             </TouchableOpacity>
           ) : null}
+
+          <ReportProblem
+            context={{
+              title,
+              subtitle,
+              mediaType,
+              mediaId: id,
+              server: currentProvider.name,
+            }}
+          />
 
           {/* Mirror disclaimer */}
           <View style={styles.disclaimerBox}>

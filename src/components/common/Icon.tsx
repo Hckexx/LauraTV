@@ -4,7 +4,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 export type IconName =
   | 'home' | 'search' | 'compass' | 'users' | 'eye' | 'info' | 'bookmark' | 'user'
   | 'plus' | 'check' | 'play' | 'film' | 'tv' | 'chevron-right' | 'chevron-left' | 'close'
-  | 'bell' | 'refresh' | 'swap' | 'bolt' | 'list' | 'chat' | 'video';
+  | 'share' | 'bell' | 'refresh' | 'swap' | 'bolt' | 'list' | 'chat' | 'video';
 
 type Props = {
   name: IconName;
@@ -90,6 +90,9 @@ export function Icon({ name, size = 22, color = '#fff', filled = false, strokeWi
       break;
     case 'tv':
       body = (<><Rect {...soft} x={3} y={6.5} width={18} height={13} rx={2.5} /><Path {...common} d="m8.5 2.8 3.5 3.7 3.5-3.7" /></>);
+      break;
+    case 'share':
+      body = <Path {...common} d="M12 15V3.5M7.5 7.5 12 3l4.5 4.5M5 12.5v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />;
       break;
     case 'chevron-right':
       body = <Path {...common} d="m9.5 5.5 6.5 6.5-6.5 6.5" />;
