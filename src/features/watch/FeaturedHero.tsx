@@ -30,7 +30,7 @@ type Props = {
   onToggleList?: (item: WatchDiscoveryItem) => void;
 };
 
-const HERO_HEIGHT = 380;
+const HERO_HEIGHT = 430;
 const AUTO_ADVANCE_MS = 6500;
 const PARALLAX = 0.18;
 
@@ -296,10 +296,10 @@ const styles = themedStyles(() => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    paddingVertical: 11,
+    paddingVertical: 12,
     paddingHorizontal: 16,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.12)',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border.medium,
   },
@@ -316,10 +316,10 @@ const styles = themedStyles(() => StyleSheet.create({
     color: colors.accent.primary,
   },
   iconButton: {
-    width: 44,
+    width: 46,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: 'rgba(255,255,255,0.1)',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border.medium,
@@ -329,8 +329,8 @@ const styles = themedStyles(() => StyleSheet.create({
     height: HERO_HEIGHT * 0.78,
   },
   content: {
-    paddingHorizontal: 16,
-    paddingBottom: 40,
+    paddingHorizontal: 18,
+    paddingBottom: 44,
   },
   meta: {
     color: colors.text.secondary,
@@ -340,10 +340,10 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   title: {
     color: colors.text.primary,
-    fontSize: 28,
+    fontSize: 31,
     fontWeight: '800',
-    letterSpacing: -0.7,
-    lineHeight: 32,
+    letterSpacing: -0.9,
+    lineHeight: 35,
   },
   overview: {
     color: colors.text.secondary,
@@ -361,10 +361,10 @@ const styles = themedStyles(() => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    minWidth: 104,
-    paddingVertical: 11,
-    paddingHorizontal: 20,
-    borderRadius: 10,
+    minWidth: 112,
+    paddingVertical: 12,
+    paddingHorizontal: 22,
+    borderRadius: 12,
     backgroundColor: colors.accent.primary,
   },
   playText: {

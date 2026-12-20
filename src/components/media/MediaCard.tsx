@@ -44,7 +44,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
         quick.open({ kind: 'media', id, mediaType, title, posterPath, rating, year })
       }
       delayLongPress={320}
-      activeOpacity={0.8}
+      activeOpacity={0.82}
     >
       <View style={styles.posterContainer}>
         {posterUrl ? (
@@ -77,7 +77,6 @@ export const MediaCard: React.FC<MediaCardProps> = ({
         </Text>
         <View style={styles.metaRow}>
           <Text style={styles.year}>{year || (mediaType === 'movie' ? 'Movie' : 'Series')}</Text>
-          <Text style={styles.watchHint}>View</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -94,7 +93,7 @@ const styles = themedStyles(() => StyleSheet.create({
     width: '100%',
     position: 'relative',
     backgroundColor: colors.bg.raised,
-    borderRadius: 6,
+    borderRadius: 11,
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border.subtle,
@@ -127,14 +126,14 @@ const styles = themedStyles(() => StyleSheet.create({
   },
   ratingBadge: {
     position: 'absolute',
-    top: 7,
-    left: 7,
+    top: 8,
+    left: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.82)',
-    paddingHorizontal: 6,
+    backgroundColor: 'rgba(8, 10, 14, 0.78)',
+    paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 3,
+    borderRadius: 999,
     gap: 3,
   },
   starText: {
@@ -167,8 +166,8 @@ const styles = themedStyles(() => StyleSheet.create({
     paddingBottom: 2,
   },
   title: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 12.5,
+    fontWeight: '700',
     color: colors.text.primary,
   },
   metaRow: {

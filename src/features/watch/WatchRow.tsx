@@ -28,7 +28,10 @@ export function WatchRow({
   return (
     <View style={styles.section}>
       <View style={styles.headingRow}>
-        <Text style={styles.heading}>{title}</Text>
+        <View style={styles.headingLeft}>
+          <View style={styles.headingBar} />
+          <Text style={styles.heading}>{title}</Text>
+        </View>
         {actionLabel && onAction ? (
           <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
             <Text style={styles.action}>{actionLabel} ›</Text>
@@ -40,7 +43,7 @@ export function WatchRow({
         <View style={styles.skeletonRow}>
           {[0, 1, 2, 3].map((item) => (
             <View key={item} style={styles.skeleton}>
-              <Skeleton width="100%" height={156} borderRadius={8} />
+              <Skeleton width="100%" height={156} borderRadius={11} />
               <Skeleton width="78%" height={9} borderRadius={4} style={{ marginTop: 8 }} />
               <Skeleton width="45%" height={8} borderRadius={4} style={{ marginTop: 6 }} />
             </View>
@@ -71,21 +74,32 @@ export function WatchRow({
 
 const styles = themedStyles(() => StyleSheet.create({
   section: {
-    marginTop: 26,
+    marginTop: 30,
   },
   headingRow: {
     minHeight: 28,
     marginHorizontal: 16,
-    marginBottom: 12,
+    marginBottom: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  headingLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headingBar: {
+    width: 3,
+    height: 16,
+    borderRadius: 2,
+    backgroundColor: colors.accent.primary,
+  },
   heading: {
     color: colors.text.primary,
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '800',
-    letterSpacing: -0.4,
+    letterSpacing: -0.5,
   },
   action: {
     color: colors.accent.primary,
@@ -96,7 +110,7 @@ const styles = themedStyles(() => StyleSheet.create({
     paddingHorizontal: 16,
   },
   separator: {
-    width: 10,
+    width: 12,
   },
   skeletonRow: {
     flexDirection: 'row',
