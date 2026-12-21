@@ -26,6 +26,8 @@ import {
 import { getDisplayName, MAX_NAME_LENGTH, saveDisplayName } from '../src/features/profile/display-name';
 import { themedStyles } from '../src/theme/themed';
 import { setAdblockEnabled, useAdblockEnabled } from '../src/features/player/adblock-pref';
+import { SyncCard } from '../src/features/sync/SyncCard';
+import { setAutoSwitch, useAutoSwitch } from '../src/features/player/shared-health';
 
 const themes: ThemePreset[] = ['amber', 'crimson', 'ocean'];
 
@@ -40,6 +42,7 @@ function SectionHeading({ title, detail }: { title: string; detail?: string }) {
 
 export default function ProfileScreen() {
   const adblockOn = useAdblockEnabled();
+  const autoSwitchOn = useAutoSwitch();
   const router = useRouter();
   const [activeTheme, setActiveTheme] = useState<ThemePreset>(getActiveThemePreset());
   const [themeSaving, setThemeSaving] = useState(false);
@@ -119,6 +122,9 @@ export default function ProfileScreen() {
               </View>
             </View>
           </View>
+
+          <SectionHeading title="Sync" detail="Keep Continue Watching and My List the same on every device." />
+          <SyncCard />
 
           <SectionHeading title="Your name" detail="Used as your default in watch-together rooms." />
           <View style={styles.nameCard}>
@@ -204,6 +210,20 @@ export default function ProfileScreen() {
                 onValueChange={(v) => { void setAdblockEnabled(v); }}
                 trackColor={{ false: 'rgba(255,255,255,0.14)', true: colors.accent.muted }}
                 thumbColor={adblockOn ? colors.accent.primary : '#9aa0aa'}
+              />
+            </View>
+            <View style={styles.menuDivider} />
+            <View style={styles.menuRow}>
+              <View style={styles.menuIcon}><Ionicons name="swap-horizontal-outline" size={19} color={colors.accent.primary} /></View>
+              <View style={styles.menuCopy}>
+                <Text style={styles.menuText}>Switch servers automatically</Text>
+                <Text style={styles.menuSubtext}>If a server fails to load, try the next one</Text>
+              </View>
+              <Switch
+                value={autoSwitchOn}
+                onValueChange={(v) => { void setAutoSwitch(v); }}
+                trackColor={{ false: 'rgba(255,255,255,0.14)', true: colors.accent.muted }}
+                thumbColor={autoSwitchOn ? colors.accent.primary : '#9aa0aa'}
               />
             </View>
             <View style={styles.menuDivider} />

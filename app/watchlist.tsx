@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { onSyncApplied } from '../src/features/sync/sync-service';
 import {
   View,
   Text,
@@ -29,6 +30,7 @@ export default function WatchlistScreen() {
 
   useEffect(() => {
     loadWatchlist();
+    return onSyncApplied(() => void loadWatchlist());
   }, []);
 
   const handleRefresh = async () => {

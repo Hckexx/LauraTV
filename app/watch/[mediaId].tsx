@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react';
+import { getAutoSwitch, orderByHealth, reportServer } from '../../src/features/player/shared-health';
 import {
   AppState,
   View,
@@ -10,6 +11,8 @@ import {
   BackHandler,
   StatusBar,
   Alert,
+  Platform,
+  ToastAndroid,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -98,6 +101,9 @@ export default function WatchScreen() {
   const lastPersistedPositionRef = useRef<number | undefined>(undefined);
   const completedRef = useRef(false);
   const persistLatestRef = useRef<() => Promise<void>>(async () => {});
+  const loadStartedAtRef = useRef(Date.now());
+  const failedRef = useRef(false);
+  const autoTriedRef = useRef<Set<string>>(new Set());
 
   const id = Number(mediaId);
   const mediaType: 'movie' | 'tv' | 'mal' = type === 'tv' || type === 'mal' ? type : 'movie';
@@ -172,8 +178,9 @@ export default function WatchScreen() {
       : null;
   // MAL ids are only understood by Helios, so other mirrors are hidden for anime.
   const remoteConfig = useRemoteConfig();
+  // Servers failing for several people right now go to the end. The order is fixed while this screen is open.
   const availableProviders = useMemo(
-    () => applyProviderConfig(mediaType === 'mal' ? animeProviders : providers, remoteConfig),
+    () => orderByHealth(applyProviderConfig(mediaType === 'mal' ? animeProviders : providers, remoteConfig)),
     [mediaType, remoteConfig],
   );
 
@@ -243,6 +250,7 @@ export default function WatchScreen() {
   useEffect(() => {
     let active = true;
     completedRef.current = false;
+    autoTriedRef.current = new Set();
     setEpisodeEnded(false);
     setWebViewError(false);
     setFailReason(undefined);
@@ -429,14 +437,38 @@ export default function WatchScreen() {
   useEffect(() => {
     if (!historyReady) return;
     playerLogReset(`load #${webKey} ${currentProvider.name} ${currentProvider.baseDomain}`);
+    loadStartedAtRef.current = Date.now();
+    failedRef.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [webKey, historyReady]);
 
+  // Refs so failPlayback (created once) always sees the current server and list.
+  const activeProviderRef = useRef(activeProviderId);
+  activeProviderRef.current = activeProviderId;
+  const availableProvidersRef = useRef(availableProviders);
+  availableProvidersRef.current = availableProviders;
+
   const failPlayback = useCallback((reason?: string) => {
     playerLog(`FAILED: ${reason ?? 'unknown'}`);
+    failedRef.current = true;
+    const failedId = activeProviderRef.current;
+    reportServer(failedId, false);
+
+    // Switch servers by itself (up to 2 times per title), unless the person turned that off.
+    if (getAutoSwitch() && autoTriedRef.current.size < 2) {
+      autoTriedRef.current.add(failedId);
+      const next = availableProvidersRef.current.find((p) => p.id !== failedId && !autoTriedRef.current.has(p.id));
+      if (next) {
+        const failedName = availableProvidersRef.current.find((p) => p.id === failedId)?.name ?? 'This server';
+        if (Platform.OS === 'android') ToastAndroid.show(`${failedName} did not load. Trying ${next.name}…`, ToastAndroid.SHORT);
+        setActiveProviderId(next.id);
+        reloadPlayer();
+        return;
+      }
+    }
     setFailReason(reason);
     setWebViewError(true);
-  }, []);
+  }, [reloadPlayer]);
 
   const showPlayerLog = useCallback(() => {
     Alert.alert('Player log', playerLogText());
@@ -581,6 +613,13 @@ export default function WatchScreen() {
               onLoadEnd={() => {
                 playerLog('load end');
                 void persistLatest();
+                const startedAt = loadStartedAtRef.current;
+                const serverId = activeProviderRef.current;
+                setTimeout(() => {
+                  if (!failedRef.current && isMountedRef.current && activeProviderRef.current === serverId) {
+                    reportServer(serverId, true, Date.now() - startedAt);
+                  }
+                }, 1500);
               }}
               onError={(e) => failPlayback(e.nativeEvent.description || 'load error')}
               onHttpError={(e) => {

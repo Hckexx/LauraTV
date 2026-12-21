@@ -1,8 +1,11 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { onSyncApplied } from '../../src/features/sync/sync-service';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { fetchTVDetails } from '../../src/services/media-api';
+import { loadNewEpisodes, type NewEpCandidate } from '../../src/features/watch/new-episodes';
 import { Header } from '../../src/components/common/Header';
 import { ContinueWatchingRow } from '../../src/features/progress/ContinueWatchingRow';
 import {
@@ -60,6 +63,35 @@ export default function WatchHubScreen() {
     useCallback(() => {
       void loadLocalRows();
     }, [loadLocalRows]),
+  );
+
+  // A sync that brought in changes from another device refreshes the rows.
+  useEffect(() => onSyncApplied(() => void loadLocalRows()), [loadLocalRows]);
+
+  // Shows you follow (My List / Continue Watching) that aired a new episode in the last two weeks.
+  const followed = React.useMemo<NewEpCandidate[]>(
+    () => [
+      ...history
+        .filter((r) => r.mediaType === 'tv')
+        .map((r) => ({ id: r.mediaId, title: r.title, posterPath: r.posterPath, seenSeason: r.season, seenEpisode: r.episode })),
+      ...watchlist.filter((w) => w.mediaType === 'tv').map((w) => ({ id: w.id, title: w.title, posterPath: w.posterPath ?? null })),
+    ],
+    [history, watchlist],
+  );
+  const followedKey = followed.map((f) => `${f.id}:${f.seenSeason ?? ''}:${f.seenEpisode ?? ''}`).join(',');
+  const newEpisodes = useQuery({
+    queryKey: ['new-episodes', followedKey],
+    enabled: followed.length > 0,
+    staleTime: 1000 * 60 * 30,
+    queryFn: () => loadNewEpisodes(followed, fetchTVDetails),
+  });
+  const newEpisodeItems = React.useMemo<WatchDiscoveryItem[]>(
+    () =>
+      (newEpisodes.data ?? []).map((ep) => {
+        const f = followed.find((x) => x.id === ep.id);
+        return { id: ep.id, name: f?.title ?? 'New episode', poster_path: f?.posterPath ?? null, media_type: 'tv' as const, first_air_date: ep.airDate };
+      }),
+    [newEpisodes.data, followed],
   );
 
   const trendingData = categoryQueries[0]?.data;
@@ -135,6 +167,8 @@ export default function WatchHubScreen() {
         />
 
         <ContinueWatchingRow records={history} onRemove={handleRemoveHistory} onMarkWatched={handleMarkWatched} />
+
+        {newEpisodeItems.length > 0 ? <WatchRow title="New episodes" items={newEpisodeItems} /> : null}
 
         <BrowseStrip />
 

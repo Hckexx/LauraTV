@@ -16,6 +16,7 @@ import { AnnouncementGate } from '../src/features/announcement/AnnouncementGate'
 import { ServerStatusBanner } from '../src/components/common/ServerStatusBanner';
 import { OfflineBanner } from '../src/features/network/OfflineBanner';
 import { PresenceReporter } from '../src/features/presence/PresenceReporter';
+import { SyncStarter } from '../src/features/sync/SyncCard';
 import { QuickActionsProvider } from '../src/features/quick-actions/QuickActionsProvider';
 import { loadThemePreset } from '../src/theme/preferences';
 import { getThemeVersion, subscribeThemeVersion } from '../src/theme/themed';
@@ -60,6 +61,7 @@ export default function RootLayout() {
       >
         <StatusBar style="light" />
         <PresenceReporter />
+        <SyncStarter />
         <OfflineBanner />
 
         <UpdateGate>
