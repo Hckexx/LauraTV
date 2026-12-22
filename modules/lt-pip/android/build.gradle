@@ -9,9 +9,14 @@ applyKotlinExpoModulesCorePlugin()
 useCoreDependencies()
 useExpoPublishing()
 
+// The app's own SDK levels (set by React Native / Expo in the root project).
+def sdkExt = { String name, int fallback -> rootProject.ext.has(name) ? rootProject.ext.get(name) as int : fallback }
+
 android {
   namespace "expo.modules.ltpip"
+  compileSdk sdkExt("compileSdkVersion", 36)
   defaultConfig {
+    minSdk sdkExt("minSdkVersion", 24)
     versionCode 1
     versionName "0.1.0"
   }
