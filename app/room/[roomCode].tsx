@@ -84,6 +84,11 @@ const DISCONNECTED_ROOM: CowatchRoom = {
   },
 };
 
+// The server stamps playback with ITS clock. Phones can be seconds off, so every playback payload is
+// re-stamped with this device's clock at receive time (the server's currentTime is exact at that moment).
+const localizePlayback = <T extends { updatedAt: number }>(pb: T): T => ({ ...pb, updatedAt: Date.now() });
+const localizeRoom = (r: CowatchRoom): CowatchRoom => (r.playback ? { ...r, playback: localizePlayback(r.playback) } : r);
+
 export default function CowatchRoomScreen() {
   const { roomCode } = useLocalSearchParams<{ roomCode: string }>();
   const router = useRouter();
@@ -118,6 +123,7 @@ export default function CowatchRoomScreen() {
   const isChatOpenRef = useRef(isChatOpen);
   const joinInFlightRef = useRef(false);
   const isMountedRef = useRef(true);
+  const hasLeftRef = useRef(false); // set once the user leaves, so a late join/rejoin can't bring the room back
 
   useEffect(() => {
     participantIdRef.current = participantId;
@@ -166,7 +172,11 @@ export default function CowatchRoomScreen() {
           return;
         }
 
-        setRoom(result.room);
+        if (hasLeftRef.current) {
+          cowatchSocket.emit("room:leave", {});
+          return;
+        }
+        setRoom(localizeRoom(result.room));
         setParticipantId(result.participantId);
         setDisplayName(name);
 
@@ -206,8 +216,12 @@ export default function CowatchRoomScreen() {
           reconnectToken: stored.reconnectToken,
         });
         if (!result.ok) return false;
+        if (hasLeftRef.current) {
+          cowatchSocket.emit("room:leave", {});
+          return true;
+        }
         if (!isMountedRef.current) return true;
-        setRoom(result.room);
+        setRoom(localizeRoom(result.room));
         setParticipantId(result.participantId);
         await saveRoomIdentity(code, {
           participantId: result.participantId,
@@ -274,11 +288,11 @@ export default function CowatchRoomScreen() {
     }
 
     const onRoomState = (updatedRoom: CowatchRoom) => {
-      setRoom(updatedRoom);
+      setRoom(localizeRoom(updatedRoom));
     };
 
     const onPlaybackState = (playback: CowatchPlayback) => {
-      setRoom((prev) => (prev ? { ...prev, playback } : prev));
+      setRoom((prev) => (prev ? { ...prev, playback: localizePlayback(playback) } : prev));
     };
 
     const onPlaybackSync = (sync: {
@@ -292,7 +306,7 @@ export default function CowatchRoomScreen() {
               ...prev,
               playback: {
                 ...prev.playback,
-                ...sync,
+                ...localizePlayback(sync),
               },
             }
           : prev,
@@ -431,6 +445,11 @@ export default function CowatchRoomScreen() {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      // Left the screen without pressing Leave (back gesture, app swipe): drop the socket so the seat
+      // is freed after the server's short grace period instead of lingering forever.
+      if (!hasLeftRef.current) {
+        try { cowatchSocket.disconnect(); } catch { /* ignore */ }
+      }
       safeSetImmersiveFullscreen(false);
       safeLockOrientation(OrientationLock.PORTRAIT_UP);
     };
@@ -466,8 +485,22 @@ export default function CowatchRoomScreen() {
 
   // Leave room logic
   const handleLeaveRoom = async (emitSocket = true) => {
+    if (hasLeftRef.current) return;
+    hasLeftRef.current = true;
     if (emitSocket) {
-      cowatchSocket.emit("room:leave", {});
+      // Wait briefly for the server to confirm, so the seat is freed before we navigate away.
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, 2500);
+        try {
+          cowatchSocket.emit("room:leave", {}, () => {
+            clearTimeout(timer);
+            resolve();
+          });
+        } catch {
+          clearTimeout(timer);
+          resolve();
+        }
+      });
     }
     await removeRoomIdentity(code);
     await clearPreviousRoomLocator();
