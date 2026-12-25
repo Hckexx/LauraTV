@@ -492,7 +492,7 @@ export default function CowatchRoomScreen() {
       await new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, 2500);
         try {
-          cowatchSocket.emit("room:leave", {}, () => {
+          cowatchSocket.emit(roomRef.current && participantIdRef.current && roomRef.current.hostId === participantIdRef.current ? "room:close" : "room:leave", {}, () => {
             clearTimeout(timer);
             resolve();
           });
@@ -512,6 +512,13 @@ export default function CowatchRoomScreen() {
   };
 
   const isHost = Boolean(room && participantId && room.hostId === participantId);
+  const hostOnly = (): boolean => {
+    if (isHost) return false;
+    setSyncToast("Only the host controls playback.");
+    if (syncToastTimeoutRef.current) clearTimeout(syncToastTimeoutRef.current);
+    syncToastTimeoutRef.current = setTimeout(() => setSyncToast(null), 2500);
+    return true;
+  };
 
   const currentMediaId = room?.media?.id;
   const currentMediaType = room?.media?.type;
@@ -530,7 +537,7 @@ export default function CowatchRoomScreen() {
 
   // Playback Control Handlers
   const handlePlay = (request?: CowatchPlaybackRequest) => {
-    if (!room) return;
+    if (!room || hostOnly()) return;
     const req = request || {
       actionId: `action-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       locallyApplied: false,
@@ -541,7 +548,7 @@ export default function CowatchRoomScreen() {
   };
 
   const handlePause = (request?: CowatchPlaybackRequest) => {
-    if (!room) return;
+    if (!room || hostOnly()) return;
     const req = request || {
       actionId: `action-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       locallyApplied: false,
@@ -564,7 +571,7 @@ export default function CowatchRoomScreen() {
     currentTime: number,
     request?: CowatchPlaybackRequest,
   ) => {
-    if (!room) return;
+    if (!room || hostOnly()) return;
     cowatchSocket.emit(
       "playback:seek",
       { currentTime, ...request },
@@ -580,7 +587,7 @@ export default function CowatchRoomScreen() {
   };
 
   const handleChangeMedia = (media: CowatchMedia) => {
-    if (!room) return;
+    if (!room || hostOnly()) return;
     cowatchSocket.emit("media:change", { media }, (result: CowatchResult) => {
       handleResultError(result);
     });
@@ -762,7 +769,7 @@ export default function CowatchRoomScreen() {
               onPress={() => {
                 Alert.alert(
                   "Leave Screening Lounge?",
-                  "Are you sure you want to leave this Cowatch room?",
+                  isHost ? "You are the host. Leaving ends the room for everyone." : "Are you sure you want to leave this Cowatch room?",
                   [
                     { text: "Stay", style: "cancel" },
                     {
@@ -972,7 +979,7 @@ export default function CowatchRoomScreen() {
             onLeave={() => {
               Alert.alert(
                 "Leave Screening Lounge?",
-                "Are you sure you want to leave?",
+                isHost ? "You are the host. Leaving ends the room for everyone." : "Are you sure you want to leave?",
                 [
                   { text: "Cancel", style: "cancel" },
                   {

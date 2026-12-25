@@ -269,6 +269,7 @@ export const shouldForwardProviderEvent = (
   suppressed: boolean,
 ): boolean => {
   if (suppressed) return false;
+  if (!isHost) return false; // only the host's player drives the room
   if (event.type === 'play') return !playback.playing;
   if (event.type === 'pause' || event.type === 'ended') return playback.playing;
   return event.type === 'seek' && isHost && event.currentTime !== undefined;
