@@ -12,21 +12,6 @@ export const VIDBOLT_THEME = 'e5b869';
 
 export const providers: Provider[] = [
   {
-    id: 'iris',
-    name: 'Iris',
-    baseDomain: 'vidly.pro',
-    getUrl: (id, type, season, episode) => {
-      // TMDB ids. nextEpisode=0: the app owns "Next episode", so the player must not show its own.
-      const q = 'color=e5b869&nextEpisode=0&autoplay=1';
-      if (type === 'movie') return `https://vidly.pro/movie/${id}?${q}`;
-      if (type === 'tv' && isValidSeason(season) && isValidEpisode(episode)) return `https://vidly.pro/tv/${id}/${season}/${episode}?${q}`;
-      return `https://vidly.pro/tv/${id}/1/1?${q}`;
-    },
-    // Anime straight from the MAL id. Sub and dub are separate streams.
-    animeUrl: (malId, episode, audio) =>
-      `https://vidly.pro/anime/mal/${malId}/${Math.max(1, Math.floor(episode))}/${audio}?color=e5b869&nextEpisode=0&autoplay=1`,
-  },
-  {
     id: 'bingeapi',
     name: 'Selene',
     baseDomain: 'bingeapi.st',
@@ -36,6 +21,18 @@ export const providers: Provider[] = [
       if (type === 'movie') return `https://bingeapi.st/embed/movie/${id}?${q}`;
       if (type === 'tv' && isValidSeason(season) && isValidEpisode(episode)) return `https://bingeapi.st/embed/tv/${id}/${season}/${episode}?${q}`;
       return `https://bingeapi.st/embed/tv/${id}?${q}`;
+    },
+  },
+  {
+    id: 'cinesrc',
+    name: 'Nyx',
+    baseDomain: 'cinesrc.st',
+    getUrl: (id, type, season, episode) => {
+      // autonext=false: the app owns "Next episode", so the player must not navigate by itself.
+      const q = 'color=%23e5b869&autonext=false&continueprompt=false';
+      if (type === 'movie') return `https://cinesrc.st/embed/movie/${id}?${q}`;
+      if (type === 'tv' && isValidSeason(season) && isValidEpisode(episode)) return `https://cinesrc.st/embed/tv/${id}?s=${season}&e=${episode}&${q}`;
+      return `https://cinesrc.st/embed/tv/${id}?${q}`;
     },
   },
   {
@@ -65,18 +62,6 @@ export const providers: Provider[] = [
       if (type === 'movie') return `https://embedmaster.link/movie/${id}`;
       if (type === 'tv' && isValidSeason(season) && isValidEpisode(episode)) return `https://embedmaster.link/tv/${id}/${season}/${episode}`;
       return `https://embedmaster.link/tv/${id}`;
-    },
-  },
-  {
-    id: 'cinesrc',
-    name: 'Nyx',
-    baseDomain: 'cinesrc.st',
-    getUrl: (id, type, season, episode) => {
-      // autonext=false: the app owns "Next episode", so the player must not navigate by itself.
-      const q = 'color=%23e5b869&autonext=false&continueprompt=false';
-      if (type === 'movie') return `https://cinesrc.st/embed/movie/${id}?${q}`;
-      if (type === 'tv' && isValidSeason(season) && isValidEpisode(episode)) return `https://cinesrc.st/embed/tv/${id}?s=${season}&e=${episode}&${q}`;
-      return `https://cinesrc.st/embed/tv/${id}?${q}`;
     },
   },
   {
@@ -133,13 +118,13 @@ export const providers: Provider[] = [
 ];
 
 /**
- * Anime: Iris and Helios play straight from the MAL id (no mapping needed). The other servers play through TMDB ids
- * (the LauraTV server maps MAL -> TMDB). Iris comes first, then VidCore.
+ * Anime: Helios plays straight from the MAL id (no mapping needed). The other servers play through TMDB ids
+ * (the LauraTV server maps MAL -> TMDB). VidCore comes first. Iris was removed from the app (it detects the sandbox
+ * and shows ads when Shield is off).
  */
 export const animeProviders: Provider[] = [
-  ...providers.filter((p) => p.id === 'iris'),
   ...providers.filter((p) => p.id === 'erebus'),
-  ...providers.filter((p) => p.id !== 'iris' && p.id !== 'erebus'),
+  ...providers.filter((p) => p.id !== 'erebus'),
 ];
 
 export const defaultProvider = providers[0];
