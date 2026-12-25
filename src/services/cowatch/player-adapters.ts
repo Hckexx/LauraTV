@@ -39,6 +39,19 @@ const createEmbedMasterCommand = (command: ProviderPlaybackCommand): ProviderCom
   targetOrigin: '*',
 });
 
+/**
+ * Generic "video driver": the page-side bridge in CowatchPlayer finds the real <video> element
+ * (also inside same-origin frames) and reports its events, and obeys these commands.
+ */
+const createVideoDriverCommand = (command: ProviderPlaybackCommand): ProviderCommand => ({
+  message: {
+    source: 'lt_video_command',
+    command: command.command,
+    ...('value' in command ? { value: command.value } : {}),
+  },
+  targetOrigin: '*',
+});
+
 const adapterDefinitions: Record<ProviderId, Adapter> = {
   vidbolt: {
     syncStrategy: 'event-assisted',
@@ -109,29 +122,31 @@ const adapterDefinitions: Record<ProviderId, Adapter> = {
     autoplayValue: String,
   },
   cinesrc: {
-    syncStrategy: 'timestamp-sync',
+    syncStrategy: 'direct-control',
     syncQuality: 'best-effort',
-    canObservePlayPause: false,
-    canObserveSeek: false,
-    canObserveTime: false,
+    canObservePlayPause: true,
+    canObserveSeek: true,
+    canObserveTime: true,
     canStartAtTimestamp: true,
     canAutoplay: true,
-    canReceiveDirectCommands: false,
+    canReceiveDirectCommands: true,
     origin: 'https://cinesrc.st',
     startParameter: 't',
     autoplayParameter: 'autoplay',
     autoplayValue: String,
+    createCommand: createVideoDriverCommand,
   },
   bingeapi: {
-    syncStrategy: 'timestamp-sync',
+    syncStrategy: 'direct-control',
     syncQuality: 'best-effort',
-    canObservePlayPause: false,
-    canObserveSeek: false,
-    canObserveTime: false,
+    canObservePlayPause: true,
+    canObserveSeek: true,
+    canObserveTime: true,
     canStartAtTimestamp: false,
     canAutoplay: false,
-    canReceiveDirectCommands: false,
+    canReceiveDirectCommands: true,
     origin: 'https://bingeapi.st',
+    createCommand: createVideoDriverCommand,
   },
   iris: {
     syncStrategy: 'timestamp-sync',

@@ -177,53 +177,65 @@ const INJECTED_BRIDGE_JS = `
     } catch(e) {}
   });
 
-  // 2. Also listen for HTML5 video element events if present on page
+  // 2. Find the real <video> (also in same-origin frames), report its events, and obey room commands.
+  function docs() {
+    var out = [document];
+    try {
+      var fr = document.querySelectorAll('iframe');
+      for (var i = 0; i < fr.length; i++) { try { if (fr[i].contentDocument) out.push(fr[i].contentDocument); } catch (e) {} }
+    } catch (e) {}
+    return out;
+  }
+  function post(event, v) {
+    try {
+      if (window.ReactNativeWebView) {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ source: 'video_event', event: event, currentTime: v.currentTime }));
+      }
+    } catch (e) {}
+  }
+  function bestVideo() {
+    var top = null, score = -1;
+    docs().forEach(function(d) {
+      var l = d.querySelectorAll('video');
+      for (var i = 0; i < l.length; i++) {
+        var v = l[i], r = v.getBoundingClientRect();
+        var sc = (r.width || 0) * (r.height || 0) + (v.paused ? 0 : 1e7) + (v.duration ? 1e5 : 0);
+        if (sc > score) { score = sc; top = v; }
+      }
+    });
+    return top;
+  }
   function attachVideoListeners() {
     try {
-      var videos = document.querySelectorAll('video');
-      for (var i = 0; i < videos.length; i++) {
-        var v = videos[i];
-        if (v._cowatchAttached) continue;
-        v._cowatchAttached = true;
-        v.addEventListener('play', function() {
-          if (window.ReactNativeWebView) {
-            window.ReactNativeWebView.postMessage(JSON.stringify({
-              source: 'video_event',
-              event: 'play',
-              currentTime: this.currentTime
-            }));
-          }
-        });
-        v.addEventListener('pause', function() {
-          if (window.ReactNativeWebView) {
-            window.ReactNativeWebView.postMessage(JSON.stringify({
-              source: 'video_event',
-              event: 'pause',
-              currentTime: this.currentTime
-            }));
-          }
-        });
-        v.addEventListener('timeupdate', function() {
-          if (window.ReactNativeWebView) {
-            window.ReactNativeWebView.postMessage(JSON.stringify({
-              source: 'video_event',
-              event: 'timeupdate',
-              currentTime: this.currentTime
-            }));
-          }
-        });
-        v.addEventListener('seeked', function() {
-          if (window.ReactNativeWebView) {
-            window.ReactNativeWebView.postMessage(JSON.stringify({
-              source: 'video_event',
-              event: 'seeked',
-              currentTime: this.currentTime
-            }));
-          }
-        });
-      }
+      docs().forEach(function(d) {
+        var videos = d.querySelectorAll('video');
+        for (var i = 0; i < videos.length; i++) {
+          var v = videos[i];
+          if (v._cowatchAttached) continue;
+          v._cowatchAttached = true;
+          v.addEventListener('play', function() { post('play', this); });
+          v.addEventListener('pause', function() { post('pause', this); });
+          v.addEventListener('timeupdate', function() { post('timeupdate', this); });
+          v.addEventListener('seeked', function() { post('seeked', this); });
+          v.addEventListener('ended', function() { post('ended', this); });
+        }
+      });
     } catch(e) {}
   }
+  window.addEventListener('message', function(event) {
+    var m = event.data;
+    if (!m || m.source !== 'lt_video_command') return;
+    var v = bestVideo();
+    if (!v) return;
+    try {
+      if (m.command === 'play') { var p = v.play(); if (p && p.catch) p.catch(function() {}); }
+      else if (m.command === 'pause') v.pause();
+      else if (m.command === 'seek' && typeof m.value === 'number' && isFinite(m.value)) {
+        var max = isFinite(v.duration) && v.duration > 0 ? v.duration - 0.5 : m.value;
+        v.currentTime = Math.max(0, Math.min(max, m.value));
+      }
+    } catch (e) {}
+  });
 
   attachVideoListeners();
   setInterval(attachVideoListeners, 1000);

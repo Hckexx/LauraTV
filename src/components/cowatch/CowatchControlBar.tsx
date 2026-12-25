@@ -66,8 +66,8 @@ export function CowatchControlBar({
 
   const remoteConfig = useRemoteConfig();
   // Watch-together only offers servers that can actually stay in sync
-  // (only Apollo, which accepts direct play/pause/seek commands).
-  const SYNC_SERVERS: ProviderId[] = ['embedmaster'];
+  // (Apollo has its own command channel; Selene and Nyx are driven through the page's video element).
+  const SYNC_SERVERS: ProviderId[] = ['embedmaster', 'bingeapi', 'cinesrc'];
   const syncCapable = providers.filter((p) => SYNC_SERVERS.includes(p.id as ProviderId));
   const configured = applyProviderConfig(syncCapable, remoteConfig);
   const roomProviders = configured.length ? configured : syncCapable;
