@@ -604,7 +604,7 @@ export default function CowatchRoomScreen() {
     );
   };
 
-  const handleResultError = (result: CowatchResult) => {
+  const handleResultError = (result: CowatchResult<any>) => {
     if (result.ok) return;
     if (/not in a cowatch room|not in room/i.test(result.error.message || "") || result.error.code === "NOT_IN_ROOM") {
       rejoin();

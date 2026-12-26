@@ -199,12 +199,16 @@ export default function WatchScreen() {
       return d && !d.ok && d.code === 'MAPPING_UNAVAILABLE' && query.state.dataUpdateCount < 8 ? 6000 : false;
     },
   });
+  const [animeUpdateCount, setAnimeUpdateCount] = useState(0);
+  useEffect(() => {
+    setAnimeUpdateCount(animeMap.dataUpdatedAt ? n => n + 1 : 0);
+  }, [animeMap.dataUpdatedAt]);
   const animeWarmingUp =
     mediaType === 'mal' &&
     !!animeMap.data &&
     !animeMap.data.ok &&
     animeMap.data.code === 'MAPPING_UNAVAILABLE' &&
-    animeMap.dataUpdateCount < 8;
+    animeUpdateCount < 8;
   const animePlayback = animeMap.data?.ok ? animeMap.data.playback : undefined;
   const audio = useAnimeAudio();
   const animeMessage = !online

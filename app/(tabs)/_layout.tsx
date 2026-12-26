@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { ColorValue, Platform, StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../src/components/common/Icon';
@@ -83,7 +83,7 @@ const tabStyles = themedStyles(() => StyleSheet.create({
     }),
   },
   dockTint: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     // Lower alpha when real blur is available, higher when it is not so text stays readable.
     backgroundColor: BlurViewImpl ? 'rgba(14, 16, 22, 0.70)' : 'rgba(14, 16, 22, 0.90)',
   },
@@ -99,8 +99,8 @@ const tabStyles = themedStyles(() => StyleSheet.create({
 
 const tab = (title: string, icon: IconName) => ({
   title,
-  tabBarIcon: ({ color, focused }: { color: string; focused: boolean }) => (
-    <TabIcon name={icon} color={color} focused={focused} />
+  tabBarIcon: ({ color, focused }: { color: ColorValue; focused: boolean }) => (
+    <TabIcon name={icon} color={String(color)} focused={focused} />
   ),
 });
 

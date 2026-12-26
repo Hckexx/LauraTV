@@ -1,6 +1,6 @@
 {
   "name": "lauratv-mobile",
-  "version": "1.21.4",
+  "version": "1.21.5",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
