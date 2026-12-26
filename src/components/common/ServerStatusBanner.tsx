@@ -5,7 +5,7 @@ import { colors } from '../../theme/colors';
 import { useServerStatus } from '../../services/media-api/server-status';
 import { themedStyles } from '../../theme/themed';
 
-/** A slim pill at the top of the screen while the server wakes up or the phone is offline. */
+/** A slim pill at the top of the screen while loading is slow or the phone is offline. Server details go to LauraAdmin, not here. */
 export function ServerStatusBanner() {
   const { waking, offline } = useServerStatus();
   const insets = useSafeAreaInsets();
@@ -29,7 +29,7 @@ export function ServerStatusBanner() {
     return () => loop.stop();
   }, [visible, pulse]);
 
-  const text = offline ? "You're offline. Check your connection." : 'Waking up the server… this can take about 30 seconds';
+  const text = offline ? "You're offline. Check your connection." : 'Slow connection. Still loading…';
   const dot = offline ? colors.status.danger : colors.accent.primary;
 
   return (
