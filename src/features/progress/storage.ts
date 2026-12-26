@@ -1,11 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { providers } from '../../services/media-api/providers';
+import { allProviders } from '../../services/media-api/providers';
 import type { ContinueWatchingRecord } from './types';
 import { syncHooks } from '../sync/sync-hooks';
 
 export const CONTINUE_WATCHING_KEY = '@laura_tv_continue_watching_v1';
 
-const providerIds = new Set(providers.map(({ id }) => id));
+const providerIds = new Set(allProviders.map(({ id }) => id));
 
 const optionalFiniteNumber = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;

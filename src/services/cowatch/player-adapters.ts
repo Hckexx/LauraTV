@@ -1,4 +1,4 @@
-import { providers } from '../media-api/providers';
+import { allProviders as providers } from '../media-api/providers';
 import type { ProviderId } from '../../types/provider';
 import type { CowatchMedia, CowatchPlayback, CowatchPlayerEvent } from './types';
 

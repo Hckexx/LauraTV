@@ -30,6 +30,7 @@ import {
   fetchMovieGenres,
 } from '../../src/services/media-api';
 import { searchAnime } from '../../src/services/jikan';
+import { FUZZY_MIN_SIMILARITY, similarity, spellingVariants } from '../../src/features/search/fuzzy';
 import {
   addRecentSearch,
   clearRecentSearches,
@@ -119,6 +120,38 @@ export default function SearchScreen() {
     enabled: hasQuery,
   });
 
+  // Few or no results: try likely spellings ("akasamlo" -> "aakasamlo") and keep only close matches.
+  const needsFuzzy =
+    hasQuery && debouncedQuery.length >= 4 && !moviesLoading && !tvLoading && movieResults.length + tvResults.length < 3;
+  const { data: fuzzy } = useQuery({
+    queryKey: ['searchFuzzy', debouncedQuery],
+    enabled: needsFuzzy,
+    staleTime: 1000 * 60 * 5,
+    retry: 0,
+    queryFn: async (): Promise<{ movies: MediaItem[]; tv: MediaItem[] }> => {
+      const variants = spellingVariants(debouncedQuery);
+      const movies = new Map<number, MediaItem>();
+      const shows = new Map<number, MediaItem>();
+      const close = (it: MediaItem) => similarity(debouncedQuery, it.title || it.name || '') >= FUZZY_MIN_SIMILARITY;
+      for (let i = 0; i < variants.length; i += 4) {
+        const batch = variants.slice(i, i + 4);
+        const lists = await Promise.all(
+          batch.map(async (v) => {
+            const [m, t] = await Promise.all([searchMovies(v).catch(() => []), searchTVShows(v).catch(() => [])]);
+            return { m, t };
+          }),
+        );
+        for (const { m, t } of lists) {
+          m.filter(close).forEach((x) => movies.set(x.id, x));
+          t.filter(close).forEach((x) => shows.set(x.id, x));
+        }
+        if (movies.size + shows.size >= 3) break;
+      }
+      return { movies: [...movies.values()], tv: [...shows.values()] };
+    },
+  });
+  const similarMatches = !!fuzzy && fuzzy.movies.length + fuzzy.tv.length > 0 && movieResults.length + tvResults.length < 3;
+
   // Anime is only fetched when it is needed: on the Anime filter, or on All once a query is typed.
   const wantsAnime = hasQuery && (scope === 'anime' || scope === 'all');
   const { data: animeResults = [], isLoading: animeLoading } = useQuery({
@@ -156,8 +189,13 @@ export default function SearchScreen() {
   });
 
   const searchRows = useMemo<ResultRowItem[]>(() => {
-    const movies = withPosters(movieResults).map((item) => toResultRow(item, 'movie'));
-    const shows = withPosters(tvResults).map((item) => toResultRow(item, 'tv'));
+    const withSimilar = (list: MediaItem[], extra: MediaItem[] | undefined) => {
+      if (!extra?.length) return list;
+      const seen = new Set(list.map((x) => x.id));
+      return [...list, ...extra.filter((x) => !seen.has(x.id))];
+    };
+    const movies = withPosters(withSimilar(movieResults, similarMatches ? fuzzy?.movies : undefined)).map((item) => toResultRow(item, 'movie'));
+    const shows = withPosters(withSimilar(tvResults, similarMatches ? fuzzy?.tv : undefined)).map((item) => toResultRow(item, 'tv'));
     const anime = animeResults.filter((item) => item.posterUrl).map(toAnimeRow);
     const keep = (list: ResultRowItem[]) =>
       list.filter((row) => inBand(row.year, yearBand) && (!highOnly || (row.rating ?? 0) >= 7));
@@ -165,7 +203,7 @@ export default function SearchScreen() {
     if (scope === 'tv') return keep(shows);
     if (scope === 'anime') return keep(anime);
     return keep([...interleave(movies, shows), ...anime.slice(0, 5)]);
-  }, [movieResults, tvResults, animeResults, scope, yearBand, highOnly]);
+  }, [movieResults, tvResults, animeResults, scope, yearBand, highOnly, fuzzy, similarMatches]);
 
   const exploreRows = useMemo<ResultRowItem[]>(() => {
     const movies = exploreTab === 'trending' ? trendingMovies : topMovies;

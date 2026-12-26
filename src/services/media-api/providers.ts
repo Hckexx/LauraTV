@@ -10,7 +10,8 @@ export const VIDBOLT_ORIGIN = 'https://vidbolt.pro';
 // Player accent follows the app theme (amber), without the leading '#'.
 export const VIDBOLT_THEME = 'e5b869';
 
-export const providers: Provider[] = [
+/** Every server the app has ever known (old saved ids stay valid). Not all of them are shown. */
+export const allProviders: Provider[] = [
   {
     id: 'bingeapi',
     name: 'Selene',
@@ -117,18 +118,28 @@ export const providers: Provider[] = [
   },
 ];
 
+/** Hidden from the server list. The code stays so saved history and sync rows keep working. */
+const RETIRED_SERVERS = new Set<string>(['poseidon', 'zeus', 'hades']);
+/** Shown order: Selene first, then Helios, then the rest. */
+const SERVER_ORDER = ['bingeapi', 'vidbolt', 'cinesrc', 'embedmaster', 'erebus', 'vidlink'];
+const rank = (id: string) => {
+  const i = SERVER_ORDER.indexOf(id);
+  return i < 0 ? SERVER_ORDER.length : i;
+};
+
+export const providers: Provider[] = allProviders
+  .filter((p) => !RETIRED_SERVERS.has(p.id))
+  .sort((a, b) => rank(a.id) - rank(b.id));
+
 /**
  * Anime: Helios plays straight from the MAL id (no mapping needed). The other servers play through TMDB ids
- * (the LauraTV server maps MAL -> TMDB). VidCore comes first. Iris was removed from the app (it detects the sandbox
+ * (the LauraTV server maps MAL -> TMDB). Same order as everything else. Iris was removed from the app (it detects the sandbox
  * and shows ads when Shield is off).
  */
-export const animeProviders: Provider[] = [
-  ...providers.filter((p) => p.id === 'erebus'),
-  ...providers.filter((p) => p.id !== 'erebus'),
-];
+export const animeProviders: Provider[] = providers;
 
 export const defaultProvider = providers[0];
 
 export function getProvider(id: ProviderId): Provider {
-  return providers.find((p) => p.id === id) || defaultProvider;
+  return allProviders.find((p) => p.id === id) || defaultProvider;
 }

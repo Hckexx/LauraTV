@@ -2,7 +2,7 @@ import React from 'react';
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabaseHeaders } from '../../utils/supabase-headers';
-import { providers } from '../../services/media-api/providers';
+import { allProviders } from '../../services/media-api/providers';
 import { CONTINUE_WATCHING_KEY } from '../progress/storage';
 import { WATCHLIST_KEY } from '../../services/storage/watchlist';
 import { syncEnv } from './sync-env';
@@ -115,8 +115,8 @@ async function applyRemote(items: Remote[]): Promise<boolean> {
   if (!items.length) return false;
   let cw = await readJson<Cw>(CONTINUE_WATCHING_KEY);
   let list = await readJson<ListItem>(WATCHLIST_KEY);
-  const knownProviders = new Set<string>(providers.map((p) => p.id));
-  const fallbackProvider = providers[0]?.id;
+  const knownProviders = new Set<string>(allProviders.map((p) => p.id));
+  const fallbackProvider = allProviders[0]?.id;
   let changed = false;
 
   for (const it of items) {

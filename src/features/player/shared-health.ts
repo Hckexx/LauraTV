@@ -76,19 +76,19 @@ export function reportServer(id: string, ok: boolean, ms?: number) {
 }
 
 // ---- "Switch servers automatically when one fails" (the person's own switch)
-let autoSwitch = true;
+let autoSwitch = false;
 let autoLoaded = false;
 const autoListeners = new Set<() => void>();
 async function loadAuto() {
   if (autoLoaded) return;
   autoLoaded = true;
   try {
-    if ((await AsyncStorage.getItem(AUTO_KEY)) === '0') {
-      autoSwitch = false;
+    if ((await AsyncStorage.getItem(AUTO_KEY)) === '1') {
+      autoSwitch = true;
       autoListeners.forEach((l) => l());
     }
   } catch {
-    // default: on
+    // default: off
   }
 }
 export const getAutoSwitch = () => autoSwitch;
