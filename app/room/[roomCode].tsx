@@ -21,6 +21,7 @@ import {
 } from "../../src/utils/orientation";
 import { useQuery } from "@tanstack/react-query";
 import { fetchMovieDetails, fetchTVDetails } from "../../src/services/media-api";
+import CowatchReactions from "../../src/components/cowatch/CowatchReactions";
 import { Ionicons } from "@expo/vector-icons";
 import {
   cowatchSocket,
@@ -954,6 +955,8 @@ export default function CowatchRoomScreen() {
               <Text style={styles.syncToastText}>{syncToast}</Text>
             </View>
           )}
+
+          <CowatchReactions participants={room.participants} myParticipantId={participantId} />
 
           {/* Portrait Bottom Control Bar */}
           <CowatchControlBar

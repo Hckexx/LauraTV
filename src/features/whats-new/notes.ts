@@ -1,5 +1,11 @@
 /** Release notes shown once after an update. Add a new entry for each release worth announcing. */
 export const WHATS_NEW: Record<string, { title: string; points: string[] }> = {
+  '1.24.0': {
+    title: 'What’s new in 1.24',
+    points: [
+      'Watch-together rooms have quick emoji reactions and a “Ready?” check, so everyone can start at the same time.',
+    ],
+  },
   '1.23.0': {
     title: 'What’s new in 1.23',
     points: [

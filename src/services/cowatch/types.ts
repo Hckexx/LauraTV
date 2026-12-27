@@ -5,6 +5,7 @@ export type CowatchParticipant = {
   name: string;
   joinedAt: number;
   connected: boolean;
+  ready?: boolean;
   call: CowatchCallState;
 };
 
