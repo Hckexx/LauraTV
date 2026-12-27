@@ -1,5 +1,12 @@
 /** Release notes shown once after an update. Add a new entry for each release worth announcing. */
 export const WHATS_NEW: Record<string, { title: string; points: string[] }> = {
+  '1.23.0': {
+    title: 'What’s new in 1.23',
+    points: [
+      'Trailers now play quietly behind the title on movie and show pages. Turn it off with “Autoplay trailers” in Settings (good for saving data).',
+      'When an episode ends, the next one starts after a short countdown. Tap the cross to stay.',
+    ],
+  },
   '1.22.0': {
     title: 'What’s new in 1.22',
     points: [

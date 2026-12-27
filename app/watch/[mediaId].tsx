@@ -491,6 +491,25 @@ export default function WatchScreen() {
 
   const otherProvider = availableProviders.find((p) => p.id !== activeProviderId);
 
+  // When an episode ends, count down and play the next one. Tap the cross to stay.
+  const [nextIn, setNextIn] = useState<number | null>(null);
+  const nextKey = nextEpisode ? `${nextEpisode.season ?? ''}:${nextEpisode.episode}` : '';
+  useEffect(() => {
+    setNextIn(episodeEnded && nextEpisode ? 8 : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [episodeEnded, nextKey]);
+  useEffect(() => {
+    if (nextIn === null) return;
+    if (nextIn <= 0) {
+      setNextIn(null);
+      handleNextEpisode();
+      return;
+    }
+    const t = setTimeout(() => setNextIn((n) => (n === null ? n : n - 1)), 1000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nextIn]);
+
   const handleNextEpisode = () => {
     if (!nextEpisode) return;
     // The viewer is moving on, so don't write this episode back as "in progress".
@@ -645,8 +664,18 @@ export default function WatchScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Play next episode"
               >
-                <Text style={styles.nextPillText}>Next episode</Text>
+                <Text style={styles.nextPillText}>{nextIn !== null ? `Next episode in ${nextIn}s` : 'Next episode'}</Text>
                 <Ionicons name="play-skip-forward" size={14} color={colors.bg.base} />
+                {nextIn !== null ? (
+                  <Ionicons
+                    name="close-circle"
+                    size={16}
+                    color={colors.bg.base}
+                    onPress={() => setNextIn(null)}
+                    accessibilityLabel="Stay on this episode"
+                    style={{ marginLeft: 4 }}
+                  />
+                ) : null}
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity

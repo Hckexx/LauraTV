@@ -28,6 +28,7 @@ import { themedStyles } from '../src/theme/themed';
 import { setAdblockEnabled, useAdblockEnabled } from '../src/features/player/adblock-pref';
 import { SyncCard } from '../src/features/sync/SyncCard';
 import { setAutoSwitch, useAutoSwitch } from '../src/features/player/shared-health';
+import { setPreviewOn, usePreviewPrefs } from '../src/features/preview/preview-prefs';
 
 const themes: ThemePreset[] = ['amber', 'crimson', 'ocean'];
 
@@ -43,6 +44,7 @@ function SectionHeading({ title, detail }: { title: string; detail?: string }) {
 export default function ProfileScreen() {
   const adblockOn = useAdblockEnabled();
   const autoSwitchOn = useAutoSwitch();
+  const preview = usePreviewPrefs();
   const router = useRouter();
   const [activeTheme, setActiveTheme] = useState<ThemePreset>(getActiveThemePreset());
   const [themeSaving, setThemeSaving] = useState(false);
@@ -224,6 +226,20 @@ export default function ProfileScreen() {
                 onValueChange={(v) => { void setAutoSwitch(v); }}
                 trackColor={{ false: 'rgba(255,255,255,0.14)', true: colors.accent.muted }}
                 thumbColor={autoSwitchOn ? colors.accent.primary : '#9aa0aa'}
+              />
+            </View>
+            <View style={styles.menuDivider} />
+            <View style={styles.menuRow}>
+              <View style={styles.menuIcon}><Ionicons name="play-circle-outline" size={19} color={colors.accent.primary} /></View>
+              <View style={styles.menuCopy}>
+                <Text style={styles.menuText}>Autoplay trailers</Text>
+                <Text style={styles.menuSubtext}>A quiet trailer behind movie and series pages. Turn off to save data.</Text>
+              </View>
+              <Switch
+                value={preview.on}
+                onValueChange={(v) => setPreviewOn(v)}
+                trackColor={{ false: 'rgba(255,255,255,0.14)', true: colors.accent.muted }}
+                thumbColor={preview.on ? colors.accent.primary : '#9aa0aa'}
               />
             </View>
             <View style={styles.menuDivider} />

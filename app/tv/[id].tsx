@@ -35,6 +35,7 @@ import { getContinueWatching } from '../../src/features/progress/storage';
 import type { ContinueWatchingRecord } from '../../src/features/progress/types';
 import { colors, withAlpha } from '../../src/theme/colors';
 import { themedStyles } from '../../src/theme/themed';
+import { TrailerPreview } from '../../src/components/media/TrailerPreview';
 
 export default function TVDetailsScreen() {
   const router = useRouter();
@@ -156,6 +157,7 @@ export default function TVDetailsScreen() {
           ) : (
             <View style={styles.noBackdrop} />
           )}
+          {trailerKey ? <TrailerPreview videoKey={trailerKey} /> : null}
           <FadeOverlay style={styles.backdropFade} />
 
           {/* Floating Poster & Info Header */}

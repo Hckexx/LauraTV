@@ -32,6 +32,7 @@ import {
 } from '../../src/services/media-api';
 import { colors, withAlpha } from '../../src/theme/colors';
 import { themedStyles } from '../../src/theme/themed';
+import { TrailerPreview } from '../../src/components/media/TrailerPreview';
 
 export default function MovieDetailsScreen() {
   const router = useRouter();
@@ -120,6 +121,7 @@ export default function MovieDetailsScreen() {
           ) : (
             <View style={styles.noBackdrop} />
           )}
+          {trailerKey ? <TrailerPreview videoKey={trailerKey} /> : null}
           <FadeOverlay style={styles.backdropFade} />
 
           {/* Floating Poster & Info Header */}
