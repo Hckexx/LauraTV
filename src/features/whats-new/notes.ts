@@ -1,5 +1,9 @@
 /** Release notes shown once after an update. Add a new entry for each release worth announcing. */
 export const WHATS_NEW: Record<string, { title: string; points: string[] }> = {
+  '1.25.0': {
+    title: 'What’s new in 1.25',
+    points: ['An anonymous watch-time total (only seconds, never what you watch) helps keep LauraTV running well.'],
+  },
   '1.24.0': {
     title: 'What’s new in 1.24',
     points: [

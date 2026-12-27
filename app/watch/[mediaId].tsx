@@ -72,6 +72,7 @@ import { playerLog, playerLogReset, playerLogText } from '../../src/features/pla
 import { useOnline } from '../../src/features/network/connectivity';
 import { getRememberedServer, rememberServer } from '../../src/features/player/server-memory';
 import { applyProviderConfig, useRemoteConfig } from '../../src/features/config/remote-config';
+import { noteWatch } from '../../src/features/presence/watch-time';
 import { themedStyles } from '../../src/theme/themed';
 
 
@@ -362,6 +363,7 @@ export default function WatchScreen() {
     if (update.kind === 'ready') return;
 
     if (update.positionSeconds !== undefined) {
+      if (update.kind === 'progress') noteWatch(update.positionSeconds);
       playbackProgressRef.current.positionSeconds = update.positionSeconds;
     }
     if (update.durationSeconds !== undefined) {
