@@ -203,16 +203,21 @@ export function cachedPolicyToRelease(
   };
 }
 
-/** Opens the release's APK link (GitHub release) and falls back to the download page. */
+/**
+ * Opens the LauraTV website's download page (a branded page with one Download button).
+ * If that cannot open, falls back to the direct APK link.
+ */
 export async function openUpdateLink(release: AppRelease): Promise<void> {
-  const direct = release.apkPath?.trim();
-  const target = direct && /^https:\/\//i.test(direct) ? direct : LAURATV_DOWNLOAD_URL;
+  const page = 'https://lauratv-web.vercel.app/download?p=android';
   try {
-    await Linking.openURL(target);
+    await Linking.openURL(page);
+    return;
   } catch {
-    if (target !== LAURATV_DOWNLOAD_URL) {
-      try { await Linking.openURL(LAURATV_DOWNLOAD_URL); } catch { /* keep the screen visible */ }
-    }
+    /* try the direct link */
+  }
+  const direct = release.apkPath?.trim();
+  if (direct && /^https:\/\//i.test(direct)) {
+    try { await Linking.openURL(direct); } catch { /* keep the screen visible */ }
   }
 }
 
