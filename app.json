@@ -2,7 +2,7 @@
   "expo": {
     "name": "LauraTV",
     "slug": "lauratv",
-    "version": "1.25.1",
+    "version": "1.25.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "lauratv",
@@ -17,7 +17,7 @@
         "backgroundColor": "#0d0f12"
       },
       "package": "in.lauratv.app",
-      "versionCode": 39,
+      "versionCode": 40,
       "backgroundColor": "#0d0f12",
       "permissions": [
         "INTERNET",

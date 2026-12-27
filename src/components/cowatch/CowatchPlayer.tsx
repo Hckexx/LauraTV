@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import {
   buildCowatchEmbedUrl,
   classifyDrift,
+  DRIFT_THRESHOLDS,
   createProviderCommand,
   estimateClientTime,
   getPlaybackActionMode,
@@ -288,6 +289,8 @@ export function CowatchPlayer({
   const webViewRef = useRef<WebView>(null);
   const observedPlaybackRef = useRef(observedPlayback);
   const correctionAtRef = useRef(0);
+  const resumeKicksRef = useRef(0);
+  const resumeKickAtRef = useRef(0);
   const correctionAttemptsRef = useRef(0);
   const expectedEchoesRef = useRef<ExpectedProviderEcho[]>([]);
   const locallyAppliedActionIdsRef = useRef(new Set<string>());
@@ -435,16 +438,22 @@ export function CowatchPlayer({
         currentPlayback.actionId ?? `converge:${currentPlayback.updatedAt}`;
       // Adaptive compensation for Android bridge + decode delay
       const currentTime = estimateClientTime(currentPlayback, Date.now(), true);
-      rememberExpectedEcho({ actionId, type: "seek", currentTime });
+      // Only seek when this player is really off. A needless seek on every play/pause makes it buffer.
+      const observedNow = observedPlaybackRef.current.currentTime;
+      const needsSeek =
+        observedNow === undefined || Math.abs(observedNow - currentTime) > DRIFT_THRESHOLDS.IN_SYNC;
+      if (needsSeek) rememberExpectedEcho({ actionId, type: "seek", currentTime });
       rememberExpectedEcho({
         actionId,
         type: currentPlayback.playing ? "play" : "pause",
       });
 
-      const seekCmd = createProviderCommand(currentMedia.providerId, {
-        command: "seek",
-        value: currentTime,
-      });
+      const seekCmd = needsSeek
+        ? createProviderCommand(currentMedia.providerId, {
+            command: "seek",
+            value: currentTime,
+          })
+        : undefined;
       const playCmd = createProviderCommand(currentMedia.providerId, {
         command: currentPlayback.playing ? "play" : "pause",
       });
@@ -668,6 +677,22 @@ export function CowatchPlayer({
       const target = estimateClientTime(latestPlaybackRef.current, Date.now(), true);
       const drift = localTime - target;
       const classification = classifyDrift(drift);
+
+      // The room is playing but this player is paused: the resume command was lost (the player can
+      // ignore a play() sent without a tap). Send it again a few times instead of waiting for the user.
+      if (
+        latestPlaybackRef.current.playing &&
+        observedPlaybackRef.current.status === "paused" &&
+        capabilities.canReceiveDirectCommands
+      ) {
+        if (resumeKicksRef.current < 6 && Date.now() - resumeKickAtRef.current > 2500) {
+          resumeKicksRef.current += 1;
+          resumeKickAtRef.current = Date.now();
+          startDirectConvergence();
+        }
+      } else {
+        resumeKicksRef.current = 0;
+      }
 
       if (classification === "in-sync") {
         correctionAttemptsRef.current = 0;

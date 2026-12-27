@@ -194,9 +194,11 @@ export const providerAdapters = Object.fromEntries(
 export const ESTIMATED_BRIDGE_LATENCY_SECONDS = 0.35;
 
 export const DRIFT_THRESHOLDS = {
-  IN_SYNC: 0.75, // Below 0.75s: in-sync deadband
-  SOFT_DRIFT: 2.0, // 0.75s - 2.0s: soft direct seek
-  HARD_DRIFT: 4.0, // Above 2.0s: strong convergence
+  // Every correction is a seek, and every seek makes the video buffer (which then causes new drift).
+  // So small differences between phones are left alone and only real drift is corrected.
+  IN_SYNC: 2.0, // Below 2s: leave it alone
+  SOFT_DRIFT: 3.5, // 2s - 3.5s: one gentle seek
+  HARD_DRIFT: 6.0, // Above 3.5s: strong convergence
 } as const;
 
 export type DriftClassification = 'in-sync' | 'soft-correction' | 'hard-correction';

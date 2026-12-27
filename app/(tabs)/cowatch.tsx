@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { config } from '../../src/config/env';
 import { Header } from '../../src/components/common/Header';
 import { emitCowatchWithAck, wakeCowatchServer } from '../../src/services/cowatch/socket';
 import {
@@ -18,6 +19,8 @@ import {
   getActiveRoom,
   getPreviousRoomLocator,
   initCowatchStorage,
+  clearActiveRoom,
+  clearPreviousRoomLocator,
 } from '../../src/services/cowatch/storage';
 import { useQuery } from '@tanstack/react-query';
 import { fetchMovieDetails, fetchTVDetails } from '../../src/services/media-api';
@@ -84,7 +87,21 @@ export default function CowatchScreen() {
     initCowatchStorage().then(() => {
       const active = getActiveRoom();
       const prev = getPreviousRoomLocator();
-      setActiveLocator(active?.locator || prev || null);
+      const locator = active?.locator || prev || null;
+      setActiveLocator(locator);
+      if (!locator) return;
+      // Rooms close a few minutes after everyone leaves. Hide the banner if this one is gone.
+      const base = config.cowatchUrl.replace(/\/+$/, '');
+      fetch(`${base}/api/room/${encodeURIComponent(locator)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (j && j.exists === false) {
+            setActiveLocator(null);
+            void clearActiveRoom();
+            void clearPreviousRoomLocator();
+          }
+        })
+        .catch(() => {});
     });
   }, []);
 
