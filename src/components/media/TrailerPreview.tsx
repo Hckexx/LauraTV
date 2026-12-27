@@ -71,7 +71,7 @@ export function TrailerPreview({ videoKey }: { videoKey: string }) {
           bounces={false}
           javaScriptEnabled
           allowsInlineMediaPlayback
-          mediaPlaybackRequiresUserGesture={false}
+          mediaPlaybackRequiresUserAction={false}
           onLoadEnd={onLoaded}
           setSupportMultipleWindows={false}
         />
