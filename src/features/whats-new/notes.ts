@@ -1,5 +1,9 @@
 /** Release notes shown once after an update. Add a new entry for each release worth announcing. */
 export const WHATS_NEW: Record<string, { title: string; points: string[] }> = {
+  '1.26.0': {
+    title: 'What’s new in 1.26',
+    points: ['A new floating tab bar: frosted glass, a highlight that slides between tabs, and a little spring when you switch.'],
+  },
   '1.25.2': {
     title: 'What’s new in 1.25.2',
     points: [

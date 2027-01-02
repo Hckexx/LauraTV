@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ColorValue, Platform, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../src/components/common/Icon';
@@ -35,39 +35,38 @@ function DockBackground() {
   );
 }
 
-function TabIcon({ name, color, focused }: { name: IconName; color: string; focused: boolean }) {
-  return (
-    <View style={[tabStyles.iconWrap, focused && tabStyles.iconWrapActive]}>
-      <Icon name={name} size={21} color={color} filled={focused} strokeWidth={focused ? 2 : 1.7} />
-      {focused ? <View style={tabStyles.activeDot} /> : null}
-    </View>
-  );
-}
-
 const tabStyles = themedStyles(() => StyleSheet.create({
-  iconWrap: {
-    minWidth: 48,
-    height: 32,
-    paddingHorizontal: 12,
-    borderRadius: 16,
+  root: { position: 'absolute', left: 0, right: 0, paddingHorizontal: SIDE },
+  dock: { height: DOCK_HEIGHT, borderRadius: 28 },
+  row: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  item: { flex: 1, height: DOCK_HEIGHT, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 10, fontWeight: '700', letterSpacing: 0.15, marginTop: 3 },
+  pill: {
+    position: 'absolute',
+    top: 7,
+    left: 0,
+    height: DOCK_HEIGHT - 14,
+    borderRadius: 22,
+    backgroundColor: colors.accent.muted,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderColor: colors.accent.border,
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -10,
+    minWidth: 16,
+    height: 16,
+    paddingHorizontal: 4,
+    borderRadius: 8,
+    backgroundColor: '#ef4444',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconWrapActive: {
-    backgroundColor: colors.accent.muted,
-  },
-  activeDot: {
-    position: 'absolute',
-    bottom: -5,
-    width: 3,
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: colors.accent.primary,
-  },
+  badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
   dockBackground: {
-    flex: 1,
-    marginHorizontal: 12,
-    borderRadius: 26,
+    ...StyleSheet.absoluteFill,
+    borderRadius: 28,
     overflow: 'hidden',
     backgroundColor: 'transparent',
     borderWidth: StyleSheet.hairlineWidth * 2,
@@ -97,12 +96,110 @@ const tabStyles = themedStyles(() => StyleSheet.create({
   },
 }));
 
-const tab = (title: string, icon: IconName) => ({
-  title,
-  tabBarIcon: ({ color, focused }: { color: ColorValue; focused: boolean }) => (
-    <TabIcon name={icon} color={String(color)} focused={focused} />
-  ),
-});
+const tab = (title: string, icon: IconName) => ({ title, tabBarIcon: icon as unknown as never });
+
+type BarRoute = { key: string; name: string; params?: object };
+type BarProps = {
+  state: { index: number; routes: BarRoute[] };
+  descriptors: Record<string, { options: { title?: string; href?: unknown; tabBarIcon?: unknown; tabBarBadge?: string | number } }>;
+  navigation: {
+    emit: (e: { type: string; target: string; canPreventDefault?: boolean }) => { defaultPrevented: boolean };
+    navigate: (name: string, params?: object) => void;
+  };
+};
+
+const DOCK_HEIGHT = 66;
+const SIDE = 12;
+
+/** One tab: the icon springs up when it becomes active and the label fades to the accent colour. */
+function DockItem({ icon, label, focused, badge, onPress, onLongPress }: {
+  icon: IconName; label: string; focused: boolean; badge?: string | number;
+  onPress: () => void; onLongPress: () => void;
+}) {
+  const lift = useRef(new Animated.Value(focused ? 1 : 0)).current;
+  const press = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.spring(lift, { toValue: focused ? 1 : 0, useNativeDriver: true, friction: 6, tension: 180 }).start();
+  }, [focused, lift]);
+  const color = focused ? colors.accent.primary : '#8c929d';
+  const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [1, -2] });
+  const scale = lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] });
+  return (
+    <Pressable
+      accessibilityRole="tab"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: focused }}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      onPressIn={() => Animated.timing(press, { toValue: 0.88, duration: 90, easing: Easing.out(Easing.quad), useNativeDriver: true }).start()}
+      onPressOut={() => Animated.spring(press, { toValue: 1, useNativeDriver: true, friction: 5, tension: 220 }).start()}
+      style={tabStyles.item}
+    >
+      <Animated.View style={{ alignItems: 'center', transform: [{ scale: press }] }}>
+        <Animated.View style={{ transform: [{ translateY }, { scale }] }}>
+          <Icon name={icon} size={22} color={color} filled={focused} strokeWidth={focused ? 2 : 1.7} />
+          {badge !== undefined && badge !== '' ? (
+            <View style={tabStyles.badge}>
+              {typeof badge === 'number' || String(badge).length <= 2 ? <Text style={tabStyles.badgeText}>{badge}</Text> : null}
+            </View>
+          ) : null}
+        </Animated.View>
+        <Text style={[tabStyles.label, { color }]} numberOfLines={1}>{label}</Text>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** Floating frosted dock with a highlight pill that slides to the active tab. */
+function PremiumTabBar({ state, descriptors, navigation, bottomOffset }: BarProps & { bottomOffset: number }) {
+  const routes = state.routes.filter((r) => descriptors[r.key]?.options.href !== null);
+  const activeKey = state.routes[state.index]?.key;
+  const activeIdx = Math.max(0, routes.findIndex((r) => r.key === activeKey));
+  const [width, setWidth] = useState(0);
+  const slide = useRef(new Animated.Value(activeIdx)).current;
+  useEffect(() => {
+    Animated.spring(slide, { toValue: activeIdx, useNativeDriver: true, friction: 8, tension: 120 }).start();
+  }, [activeIdx, slide]);
+  const itemWidth = width > 0 ? width / Math.max(1, routes.length) : 0;
+  const pillWidth = Math.max(0, itemWidth - 14);
+  return (
+    <View style={[tabStyles.root, { bottom: bottomOffset }]} pointerEvents="box-none">
+      <View style={tabStyles.dock} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        <DockBackground />
+        {itemWidth > 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              tabStyles.pill,
+              { width: pillWidth, transform: [{ translateX: Animated.add(Animated.multiply(slide, itemWidth), new Animated.Value(7)) }] },
+            ]}
+          />
+        ) : null}
+        <View style={tabStyles.row}>
+          {routes.map((route) => {
+            const options = descriptors[route.key].options;
+            const focused = route.key === activeKey;
+            const onPress = () => {
+              const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+            };
+            return (
+              <DockItem
+                key={route.key}
+                icon={options.tabBarIcon as unknown as IconName}
+                label={options.title ?? route.name}
+                focused={focused}
+                badge={options.tabBarBadge}
+                onPress={onPress}
+                onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+              />
+            );
+          })}
+        </View>
+      </View>
+    </View>
+  );
+}
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
@@ -126,27 +223,9 @@ export default function TabLayout() {
     <Tabs
       initialRouteName="index"
       screenListeners={{ tabPress: () => haptic.tap() }}
+      tabBar={(props) => <PremiumTabBar {...(props as unknown as BarProps)} bottomOffset={bottomOffset} />}
       screenOptions={{
         headerShown: false,
-        tabBarStyle: {
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: bottomOffset,
-          height: 66,
-          paddingTop: 7,
-          paddingBottom: 5,
-          marginHorizontal: 0,
-          borderTopWidth: 0,
-          backgroundColor: 'transparent',
-          elevation: 0,
-          shadowOpacity: 0,
-        },
-        tabBarBackground: () => <DockBackground />,
-        tabBarItemStyle: { paddingTop: 1, height: 54 },
-        tabBarActiveTintColor: colors.accent.primary,
-        tabBarInactiveTintColor: '#8c929d',
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '700', letterSpacing: 0.15, marginTop: 1 },
         tabBarHideOnKeyboard: true,
       }}
     >
